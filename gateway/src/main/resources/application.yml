@@ -1,0 +1,83 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: intelligent-api-gateway
+
+  # ─── Redis Configuration ──────────────────────────────────────
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  # ─── Kafka Configuration ─────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+  # ─── Spring Cloud Gateway Routes ─────────────────────────────
+  cloud:
+    gateway:
+      routes:
+        # Example: Route to a backend service
+        - id: sample-service
+          uri: http://httpbin.org:80
+          predicates:
+            - Path=/api/sample/**
+          filters:
+            - StripPrefix=2
+
+  # ─── Security Configuration (OAuth 2.0) ──────────────────────
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Replace with your OAuth provider's JWKS URI
+          jwk-set-uri: https://your-auth-provider.com/.well-known/jwks.json
+
+# ─── Actuator & Prometheus ────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+
+# ─── Resilience4j Circuit Breaker ─────────────────────────────
+resilience4j:
+  circuitbreaker:
+    instances:
+      backendService:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+  timelimiter:
+    instances:
+      backendService:
+        timeout-duration: 3s
+
+# ─── Kafka Topics ─────────────────────────────────────────────
+gateway:
+  kafka:
+    topic:
+      request-logs: gateway-request-logs
+      anomaly-alerts: gateway-anomaly-alerts
+
+# ─── Logging ──────────────────────────────────────────────────
+logging:
+  level:
+    com.gateway: DEBUG
+    org.springframework.cloud.gateway: DEBUG

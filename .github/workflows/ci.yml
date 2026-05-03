@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  gateway:
+    name: Build & Test Gateway
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Cache Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('gateway/pom.xml') }}
+
+      - name: Build & Test
+        working-directory: gateway
+        run: mvn clean verify -B
+
+  anomaly-detector:
+    name: Build & Test Anomaly Detector
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        working-directory: anomaly-detector
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        working-directory: anomaly-detector
+        run: python -m pytest tests/ -v
+
+  log-analyser:
+    name: Build & Test Log Analyser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        working-directory: log-analyser
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        working-directory: log-analyser
+        run: python -m pytest tests/ -v
