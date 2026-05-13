@@ -32,6 +32,16 @@ spring:
           filters:
             - StripPrefix=2
 
+        # ─── A health-check passthrough ───
+        - id: health-check
+          uri: http://httpbin.org:80
+          predicates:
+            - Path=/api/health/**
+            - Method=GET
+          filters:
+            - StripPrefix=2
+            - AddResponseHeader=X-Gateway-Service, intelligent-api-gateway
+
   # ─── Security Configuration (OAuth 2.0) ──────────────────────
   security:
     oauth2:
